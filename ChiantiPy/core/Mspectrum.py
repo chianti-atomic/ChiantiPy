@@ -178,66 +178,79 @@ class mspectrum(ionTrails, specTrails):
         #
         proc = min([proc, mp.cpu_count()])
         #
-        freeFree = np.zeros((nTempDens, nWvl), np.float64).squeeze()
-        freeBound = np.zeros((nTempDens, nWvl), np.float64).squeeze()
-        twoPhoton = np.zeros((nTempDens, nWvl), np.float64).squeeze()
-        lineSpectrum = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        if doContinuum:
+            freeFree = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+            freeBound = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        if doLines:
+            lineSpectrum = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+            if doContinuum:
+                twoPhoton = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        total = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+
+
         #
-        #  free-free multiprocessing setup
-        ffWorkerQ = mp.Queue()
-        ffDoneQ = mp.Queue()
-        #
-        #  free-bound multiprocessing setup
-        #
-        fbWorkerQ = mp.Queue()
-        fbDoneQ = mp.Queue()
-        #
-        #  ion multiprocessing setup
-        ionWorkerQ = mp.Queue()
-        ionDoneQ = mp.Queue()
+        if doContinuum:
+            #  free-free multiprocessing setup
+            ffWorkerQ = mp.Queue()
+            ffDoneQ = mp.Queue()
+            #
+            #  free-bound multiprocessing setup
+            #
+            fbWorkerQ = mp.Queue()
+            fbDoneQ = mp.Queue()
         #
         self.IonsCalculated = []
-        if keepIons:
-            if doLines:
-                self.IonInstances = {}
-        self.Finished = []
+        if doLines:
+        #  ion multiprocessing setup
+            ionWorkerQ = mp.Queue()
+            ionDoneQ = mp.Queue()
+            #
+            if keepIons:
+                if doLines:
+                    self.IonInstances = {}
+            self.Finished = []
         #
 
         self.ionGate(elementList = elementList, ionList = ionList, minAbund=minAbund, doLines=doLines,
             doContinuum=doContinuum, verbose = False)
         #
-        ff_z = []
-        for akey in self.Todo:
-            if 'ff' in self.Todo[akey]:
-                aname = akey
-                nameDict = util.convertName(aname)
-                Z = nameDict['Z']
-                ff_z.append(Z)
-        self.Ff_todo = list(set(ff_z))
+        if doContinuum:
+            ff_z = []
+            for akey in self.Todo:
+                if 'ff' in self.Todo[akey]:
+                    aname = akey
+                    nameDict = util.convertName(aname)
+                    Z = nameDict['Z']
+                    ff_z.append(Z)
+            self.Ff_todo = list(set(ff_z))
 
 #        calculate free-free for each element
-        for akey in self.Ff_todo:
-            Z = int(akey)
-            abundance = self.Abundance[Z - 1]
-            ffWorkerQ.put((Z, temperature, wavelength, abundance, em))
+            for akey in self.Ff_todo:
+                Z = int(akey)
+                abundance = self.Abundance[Z - 1]
+                ffWorkerQ.put((Z, temperature, wavelength, abundance, em))
         for akey in sorted(self.Todo.keys()):
+            lbl = ''
             zStuff = util.convertName(akey)
             Z = zStuff['Z']
             abundance = self.Abundance[Z - 1]
+            if doContinuum:
+                if 'fb' in self.Todo[akey]:
+                    fbWorkerQ.put((akey, temperature, wavelength, abundance, em))
+                    lbl += 'fb '
+            if doLines:
+                if 'line' in self.Todo[akey]:
+                    ionWorkerQ.put((akey, temperature, eDensity, wavelength, filter, allLines,
+                        abundance, em, doContinuum))
+                    lbl += 'line'
             if verbose:
-                print(' %5i abundance = %10.2e '%(Z,  abundance))
-            if verbose:
-                if self.Todo[akey] != '':
-                    print(' doing ion %s for the following processes %s'%(akey, self.Todo[akey]))
-            if 'fb' in self.Todo[akey]:
-                fbWorkerQ.put((akey, temperature, wavelength, abundance, em))
-            if 'line' in self.Todo[akey]:
-                ionWorkerQ.put((akey, temperature, eDensity, wavelength, filter, allLines, abundance, em, doContinuum))
+                print(' doing ion %s for the following processes %s'%(akey, lbl))
         #
-
-        ffWorkerQSize = ffWorkerQ.qsize()
-        fbWorkerQSize = fbWorkerQ.qsize()
-        ionWorkerQSize = ionWorkerQ.qsize()
+        if doContinuum:
+            ffWorkerQSize = ffWorkerQ.qsize()
+            fbWorkerQSize = fbWorkerQ.qsize()
+        if doLines:
+            ionWorkerQSize = ionWorkerQ.qsize()
 
         nCores = mp.cpu_count()
         proc = min(proc,  nCores)
@@ -257,6 +270,8 @@ class mspectrum(ionTrails, specTrails):
             for iff in range(ffWorkerQSize):
                 thisFreeFree = ffDoneQ.get()
                 freeFree += thisFreeFree['intensity']
+                if verbose:
+                    print('ff Z %i'%(thisFreeFree['Z']))
             for p in ffProcesses:
                 if not isinstance(p, str):
                     p.terminate()
@@ -276,6 +291,8 @@ class mspectrum(ionTrails, specTrails):
                 thisFreeBound = fbDoneQ.get()
                 if 'errorMessage' not in thisFreeBound.keys():
                     freeBound += thisFreeBound['intensity'].squeeze()
+                    if verbose:
+                        print('fb ion  %s'%(thisFreeBound['ions']))
 
             for p in fbProcesses:
                 if not isinstance(p, str):
@@ -327,16 +344,28 @@ class mspectrum(ionTrails, specTrails):
         #
         #
         #
-        self.FreeBound = {'wavelength':wavelength, 'intensity':freeBound.squeeze()}
-        self.LineSpectrum = {'wavelength':wavelength, 'intensity':lineSpectrum.squeeze()}
-        self.TwoPhoton = {'wavelength':wavelength, 'intensity':twoPhoton.squeeze()}
-        cont = freeFree.squeeze() + freeBound.squeeze() + twoPhoton.squeeze()
-        self.Continuum = {'wavelength':wavelength, 'intensity':cont}
+        if doContinuum:
+            self.FreeBound = {'wavelength':wavelength, 'intensity':freeBound.squeeze()}
+            cont = freeFree.squeeze() + freeBound.squeeze()
+            if doLines:
+                cont += twoPhoton.squeeze()
+            self.Continuum = {'wavelength':wavelength, 'intensity':cont}
+        if doLines:
+            self.LineSpectrum = {'wavelength':wavelength, 'intensity':lineSpectrum.squeeze()}
+            if doContinuum:
+                self.TwoPhoton = {'wavelength':wavelength, 'intensity':twoPhoton.squeeze()}
+
         #
-        total = freeFree + freeBound + lineSpectrum + twoPhoton
+        if doContinuum:
+            total += freeFree + freeBound
+            if doLines:
+                total += twoPhoton
+        if doLines:
+                total += lineSpectrum
+        self.Total = total
         #
         t2 = datetime.now()
-        dt=t2-t1
+        dt = t2 - t1
         print(' elapsed seconds = %12.3f'%(dt.seconds))
         #
         if nTempDens == 1:

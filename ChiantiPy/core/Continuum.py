@@ -1127,7 +1127,7 @@ class continuum(ioneqOne, ionTrails):
                 for itemp, one in enumerate(self.IoneqOne):
                     fb[itemp] *= one
         #
-        self.FreeBound = {'intensity':fb.squeeze(), 'temperature':temperature,'wvl':wvl, 'em':em, \
+        self.FreeBound = {'ions':self.IonStr, 'intensity':fb.squeeze(), 'temperature':temperature,'wvl':wvl, 'em':em, \
             'abund':abund, 'ioneq':self.IoneqOne, 'gf':mygf, 'edgeLvlAng':edgeLvlAng,  'fbn':fbn.squeeze(),
             'xlabel':xlabel, 'ylabel':ylabel}
 

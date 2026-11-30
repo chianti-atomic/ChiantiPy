@@ -233,9 +233,11 @@ class specTrails(object):
                                     wvlTestMin = 1
                                     wvlTestMax = 1
                             if self.Ntemp == 1:
-                                ioneqTest = (temperature >= ionInfo[ionS]['tmin']) and (temperature <= ionInfo[ionS]['tmax'])
+                                ioneqTest = (temperature >= ionInfo[ionS]['tmin']) and \
+                                    (temperature <= ionInfo[ionS]['tmax'])
                             else:
-                                ioneqTest = (temperature.max() >= ionInfo[ionS]['tmin']) and (temperature.min() <= ionInfo[ionS]['tmax'])
+                                ioneqTest = (temperature.max() >= ionInfo[ionS]['tmin']) and \
+                                    (temperature.min() <= ionInfo[ionS]['tmax'])
                         # construct similar test for the dielectronic files
                         ionSd = util.zion2name(iz, ionstage, dielectronic=1)
                         masterListTestD = ionSd in masterlist
@@ -373,8 +375,8 @@ class specTrails(object):
 
 
 
-    def spectrumPlot(self,  wvlRange=None, index=None, integrated=False, saveFile=False, linLog = 'lin',
-        doLabel=True, doTitle=True, top=10):
+    def spectrumPlot(self,  wvlRange=None, index=None, integrated=False, saveFile=False,
+        doLabel=True, doTitle=True, top=10, plotAll=True):
         '''
         to plot the spectrum as a function of wavelength
 
@@ -392,9 +394,6 @@ class specTrails(object):
         saveFile:  `bool`, `str`
             if set, saves the plot to 'saveFile'
 
-        linLog:  `str`
-            should be either 'lin' for linear, or 'log' for logarithmic base10
-
         doLabel: `bool`
             if set to True, labels of the top spectral lines are added
 
@@ -406,8 +405,6 @@ class specTrails(object):
             if set to None, all lines are plotted
 
         '''
-        plt.figure()
-        #
         if hasattr(self, 'Spectroscopic'):
             title1 = self.Spectroscopic
         elif hasattr(self, 'ClassName'):
@@ -425,85 +422,108 @@ class specTrails(object):
 
         nTempDens = self.NTempDens
 
+        if hasattr(self, 'LineSpectrum'):
+            doLines = True
+        else:
+            doLines = False
 
+        if hasattr(self, 'Continuum'):
+            doContinuum = True
+        else:
+            doContinuum = False
 
 
         if integrated:
-            lineIntensity = self.Intensity['integrated']
-            lineWvl = self.Intensity['wvl']
-            lineIonS = self.Intensity['ionS']
-            wvlIndex = util.between(lineWvl, wvlRange)
-            if hasattr(self, 'Continuum'):
+            if doLines:
+                lineIntensity = self.Intensity['integrated']
+                lineWvl = self.Intensity['wvl']
+                lineIonS = self.Intensity['ionS']
+                wvlIndex = util.between(lineWvl, wvlRange)
+            if doContinuum:
                 if self.Ntemp > 1:
                     continuum = self.Continuum['intensity'].sum(axis=0)
+                    freeFree = self.FreeFree['intensity'].sum(axis=0)
+                    freeBound = self.FreeBound['intensity'].sum(axis=0)
                 else:
                     continuum = self.Continuum['intensity']
-            else:
-                continuum = np.zeros_like(lineIntensity)
+                    freeFree = self.FreeFree['intensity']
+                    freeBound = self.FreeBound['intensity']
 
-            lineIntensity = lineIntensity[wvlIndex]
-            lineWvl = lineWvl[wvlIndex]
-            lineIonS = lineIonS[wvlIndex]
         elif nTempDens == 1:
             index = 0
-            lineIntensity = self.Intensity['intensity']
-            if hasattr(self, 'Continuum'):
+            if doLines:
+                lineIntensity = self.Intensity['intensity']
+                lineWvl = self.Intensity['wvl']
+                lineIonS = self.Intensity['ionS']
+            if doContinuum:
                 continuum = self.Continuum['intensity']
-            else:
-                continuum = np.zeros_like(lineIntensity)
-            lineWvl = self.Intensity['wvl']
-            lineIonS = self.Intensity['ionS']
+                freeFree = self.FreeFree['intensity']
+                freeBound = self.FreeBound['intensity']
         else:
             if index is None:
                 index = nTempDens//2
-            lineIntensity = self.Intensity['intensity'][index]
-            lineWvl = self.Intensity['wvl']
-            lineIonS = self.Intensity['ionS']
-            if hasattr(self, 'Continuum'):
+            if doLines:
+                lineIntensity = self.Intensity['intensity'][index]
+                lineWvl = self.Intensity['wvl']
+                lineIonS = self.Intensity['ionS']
+            if doContinuum:
                 continuum = self.Continuum['intensity'][index]
+                freeFree = self.FreeFree['intensity'][index]
+                freeBound = self.FreeBound['intensity'][index]
+        if doLines:
+            wvlIndex = util.between(lineWvl, wvlRange)
+
+        if doLines:
+            lineIntensity = lineIntensity[wvlIndex]
+            lineWvl = lineWvl[wvlIndex]
+            lineIonS = lineIonS[wvlIndex]
+
+            lineIonSpectr = []
+            for anion in lineIonS:
+                nameDict = util.convertName(anion)
+                lineIonSpectr.append(nameDict['spectroscopic'])
+            lineIonSpectr = np.asarray(lineIonSpectr)
+
+        if doLines:
+            self.Error = 0
+            if lineWvl.size == 0:
+                print('No lines in this wavelength interval')
+                self.Error = 1
+                self.Message = 'No lines in this wavelength interval'
+                return
+            elif top is None:
+                top = 0
+                lineWvl = []
+            elif lineWvl.size > top:
+                intsrt = np.argsort(lineIntensity)
+                lineWvl = lineWvl[intsrt[-top:]]
+                lineIonS = lineIonS[intsrt[-top:]]
+                lineIonSpectr = lineIonSpectr[intsrt[-top:]]
+                lineIntensity = lineIntensity[intsrt[-top:]]
             else:
-                continuum = np.zeros_like(lineIntensity)
-        wvlIndex = util.between(lineWvl, wvlRange)
+                top = lineWvl.size
 
-        lineIntensity = lineIntensity[wvlIndex]
-        lineWvl = lineWvl[wvlIndex]
-        lineIonS = lineIonS[wvlIndex]
-
-        lineIonSpectr = []
-        for anion in lineIonS:
-            nameDict = util.convertName(anion)
-            lineIonSpectr.append(nameDict['spectroscopic'])
-        lineIonSpectr = np.asarray(lineIonSpectr)
-
-        self.Error = 0
-        if lineWvl.size == 0:
-            print('No lines in this wavelength interval')
-            self.Error = 1
-            self.Message = 'No lines in this wavelength interval'
-            return
-        elif top is None:
-#            top = lineWvl.size
-            top = 0
-            lineWvl = []
-        elif lineWvl.size > top:
-            intsrt = np.argsort(lineIntensity)
-            lineWvl = lineWvl[intsrt[-top:]]
-            lineIonS = lineIonS[intsrt[-top:]]
-            lineIonSpectr = lineIonSpectr[intsrt[-top:]]
-            lineIntensity = lineIntensity[intsrt[-top:]]
-        else:
-            top = lineWvl.size
+        fig,  ax = plt.subplots(tight_layout = True,  figsize = [7.4, 5.5])
+        ax.set_xlabel(self.Spectrum['xlabel'])
+        ax.set_ylabel(self.Spectrum['ylabel'])
 
 
         #
-        plt.ion()
         #
         if integrated:
             spectrum = self.Spectrum['integrated']
             if 'wavelength' in sorted(self.Spectrum.keys()):
-                plt.plot(self.Spectrum['wavelength'], spectrum)
+#                plt.plot(self.Spectrum['wavelength'], spectrum)
+                ax.plot(self.Spectrum['wavelength'], spectrum)
+                if plotAll:
+                    ax.plot(self.Spectrum['wavelength'], freeFree)
+                    ax.plot(self.Spectrum['wavelength'], freeBound)
+                    ax.plot(self.Spectrum['wavelength'], continuum)
             elif 'wvl' in sorted(self.Spectrum.keys()):
-                plt.plot(self.Spectrum['wvl'], self.Spectrum['integrated'])
+                ax.plot(self.Spectrum['wvl'], self.Spectrum['integrated'])
+                if plotAll:
+                    ax.plot(self.Spectrum['wvl'], freeFree)
+                    ax.plot(self.Spectrum['wvl'], freeBound)
             title = title1 + ' integrated spectrum'
         else:
             nTempDens = self.NTempDens
@@ -511,106 +531,67 @@ class specTrails(object):
             #
                 spectrum = self.Spectrum['intensity']
                 if 'wavelength' in sorted(self.Spectrum.keys()):
-                    plt.plot(self.Spectrum['wavelength'], spectrum)
+                    ax.plot(self.Spectrum['wavelength'], spectrum)
+                    if plotAll:
+                        ax.plot(self.Spectrum['wavelength'], freeFree)
+                        ax.plot(self.Spectrum['wavelength'], freeBound)
+                    ax.plot(self.Spectrum['wavelength'], continuum)
                 elif 'wvl' in sorted(self.Spectrum.keys()):
-                    plt.plot(self.Spectrum['wvl'], spectrum)
+                    ax.plot(self.Spectrum['wvl'], spectrum)
+                    if plotAll:
+                        ax.plot(self.Spectrum['wvl'], freeFree)
+                        ax.plot(self.Spectrum['wvl'], freeBound)
                 title = title1 + ' Temperature = %10.2e K'%(self.Temperature)
             else:
                 if index is None:
                     index = nTempDens/2
                 spectrum = self.Spectrum['intensity'][index]
                 if 'wavelength' in sorted(self.Spectrum.keys()):
-                    plt.plot(self.Spectrum['wavelength'], spectrum)
+                    ax.plot(self.Spectrum['wavelength'], spectrum)
+                    if plotAll:
+                        ax.plot(self.Spectrum['wavelength'], freeFree)
+                        ax.plot(self.Spectrum['wavelength'], freeBound)
+                        ax.plot(self.Spectrum['wavelength'], continuum)
                 elif 'wvl' in sorted(self.Spectrum.keys()):
-                    plt.plot(self.Spectrum['wvl'], spectrum)
+                    ax.plot(self.Spectrum['wvl'], spectrum)
+                    if plotAll:
+                        ax.plot(self.Spectrum['wvl'], freeFree)
+                        ax.plot(self.Spectrum['wvl'], freeBound)
                 title = title1 + ' Temperature = %10.2e K for index = %3i'%(self.Temperature[index],  index)
-        plt.xlabel(self.Spectrum['xlabel'])
-        plt.ylabel(self.Spectrum['ylabel'])
-        if doTitle:
-            plt.title(title)
 
-        if doLabel:
+        if doTitle:
+            ax.set_title(title)
+        else:
+            print(title)
+
+
+        if doLines and doLabel:
             useFilter = self.Spectrum['filter']
             useFactor = self.Spectrum['filterWidth']
             for iwvl, awvl in enumerate(lineWvl):
                 filterFactor = useFilter(self.Spectrum['wavelength'], awvl, factor=useFactor).max()
                 # need to take into account the continuum
                 idx = np.argmin(np.abs(lineWvl[iwvl] - self.Wavelength))
-                spIntens = filterFactor*lineIntensity[iwvl] + continuum[idx]
-                plt.plot([awvl,  awvl], [0.,  1.2*spIntens], 'k')
+                spIntens = filterFactor*lineIntensity[iwvl]
+                if doContinuum:
+                    spIntens += continuum[idx]
+                ax.plot([awvl,  awvl], [0.,  1.2*spIntens], 'k')
                 ypos = 1.25*spIntens
                 lbl = lineIonSpectr[iwvl] + ' %8.3f'%(awvl)
-                plt.text(awvl,  ypos, lbl, va='bottom', ha='center',rotation='vertical')
+                ax.text(awvl,  ypos, lbl, va='bottom', ha='center',rotation='vertical')
 
         wdx = util.between(self.Spectrum['wavelength'],  wvlRange)
         if len(spectrum.shape) == 1:
             ymax = spectrum[wdx].max()
         else:
             ymax = spectrum[:, wdx].max()
-        if doLabel:
-            plt.axis([wvlRange[0],  wvlRange[1],  0., 1.8*ymax])
+        if doLines and doLabel:
+            ax.set_xlim(left = wvlRange[0],  right = wvlRange[1])
+            ax.set_ylim(bottom = 0., top = 1.8*ymax)
         else:
-            plt.axis([wvlRange[0],  wvlRange[1],  0., 1.1*ymax])
+            ax.set_xlim(left = wvlRange[0],  right = wvlRange[1])
+            ax.set_ylim(bottom = 0., top = 1.1*ymax)
 
-        plt.tight_layout()
         if saveFile:
-            plt.savefig(saveFile)
-    #
-    # -------------------------------------------------------------------------
-    #
-    def lineSpectrumPlot(self, index = 0, integrated=False, saveFile=False, linLog = 'lin'):
-        '''
-        to plot the line spectrum as a function of wavelength
-
-        Keyword Arguments
-        -----------------
-
-        index:  `int`
-            selects the temperature of the calculated line spectrum
-
-        integrated:  `bool`
-            if True, plots the integrated/summed line spectrum
-
-        saveFile:  `bool`, `str`
-            if set, saves the plot to 'saveFile'
-
-        linLog:  `str`
-            should be either 'lin' for linear, or 'log' for logarithmic base10
-
-        '''
-        #
-        #
-        plt.figure()
-        mask = self.Em > 1.
-        if mask.sum() == 0:
-            ylabel = r'erg cm$^{-2}$ s$^{-1}$ sr$^{-1} \AA^{-1}$ ($\int\,$ N$_e\,$N$_H\,$d${\it l}$)$^{-1}$'
-        else:
-            ylabel = r'erg cm$^{-2}$ s$^{-1}$ sr$^{-1} \AA^{-1}$'
-
-        #
-        xlabel = 'Wavelength ('+self.Defaults['wavelength'].capitalize() +')'
-        #
-#        ymin = 10.**(np.log10(emiss.min()).round(0))
-        #
-        plt.ion()
-        #
-        if integrated:
-            plt.plot(self.Spectrum['wavelength'], self.Spectrum['intensity'].sum(axis=0))
-            plt.xlabel(xlabel)
-            plt.ylabel(ylabel)
-            plt.title('integrated spectrum')
-        else:
-            nTempDens = self.NTempDens
-            if nTempDens == 1:
-            #
-                plt.plot(self.LineSpectrum['wavelength'], self.LineSpectrum['intensity'])
-                plt.title(' Temperature = %10.2e K '%(self.Temperature))
-            else:
-                plt.plot(self.LineSpectrum['wavelength'], self.LineSpectrum['intensity'][index])
-                plt.title(' Temperature = %10.2e K for index = %3i'%(self.Temperature[index], index))
-            plt.xlabel(xlabel)
-            plt.ylabel(ylabel)
-        if saveFile:
-            plt.savefig(saveFile)
-    #
-    # -------------------------------------------------------------------------
+            ax.savefig(saveFile)
+        self.PlotObj = {'fig':fig,  'ax':ax}

@@ -184,10 +184,15 @@ class spectrum(ionTrails, specTrails):
         nWvl = wavelength.size
         self.Wavelength = wavelength
         #
-        freeFree = np.zeros((nTempDens, nWvl), np.float64).squeeze()
-        freeBound = np.zeros((nTempDens, nWvl), np.float64).squeeze()
-        twoPhoton = np.zeros((nTempDens, nWvl), np.float64).squeeze()
-        lineSpectrum = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        total = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        if doContinuum:
+            freeFree = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+            freeBound = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        if doLines:
+            lineSpectrum = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        if doContinuum and doLines:
+            twoPhoton = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+
         #
         self.IonsCalculated = []
         if keepIons:
@@ -200,29 +205,27 @@ class spectrum(ionTrails, specTrails):
             doContinuum=doContinuum)
         #
         # calculate the free-free for each element in list
-        ff_z = []
-        for akey in self.Todo:
-            nameDict = util.convertName(akey)
-            Z = nameDict['Z']
-            ff_z.append(Z)
-        ff_todo = list(set(ff_z))
-        for aZ in ff_todo:
-            if verbose:
-                print('calculating free free for Z = %i'%(aZ))
-            FF = ChiantiPy.core.freeFree(aZ)
-            FF.freeFree(temperature, wavelength)
-            freeFree += FF.FreeFree['intensity'].squeeze()
-            if keepIons:
-                self.FfInstances[akey] = copy.deepcopy(FF)
+        if doContinuum:
+            ff_z = []
+            for akey in self.Todo:
+                nameDict = util.convertName(akey)
+                Z = nameDict['Z']
+                ff_z.append(Z)
+            self.Ff_todo = list(set(ff_z))
+            for aZ in self.Ff_todo:
+                if verbose:
+                    print('calculating free free for Z = %i'%(aZ))
+                FF = ChiantiPy.core.freeFree(aZ)
+                FF.freeFree(temperature, wavelength)
+                freeFree += FF.FreeFree['intensity'].squeeze()
+                if keepIons:
+                    self.FfInstances[akey] = copy.deepcopy(FF)
         for akey in sorted(self.Todo.keys()):
             zStuff = util.convertName(akey)
             Z = zStuff['Z']
             ionstage = zStuff['Ion']
             dielectronic = zStuff['Dielectronic']
             abundance = self.Abundance[Z - 1]
-            if verbose:
-                print(' %5i %5s abundance = %10.2e '%(Z, const.El[Z-1],  abundance))
-                print(' doing ion %s for the following processes %s'%(akey, self.Todo[akey]))
 
             if 'fb' in self.Todo[akey]:
                 if verbose:
@@ -262,22 +265,31 @@ class spectrum(ionTrails, specTrails):
                         print(thisIon.Intensity['errorMessage'])
                 # get 2 photon emission for H and He sequences
                 if doContinuum:
-                    print(self.Todo[akey])
                     if (Z - ionstage) in [0, 1] and not dielectronic:
                         thisIon.twoPhoton(wavelength)
                         twoPhoton += thisIon.TwoPhoton['intensity'].squeeze()
                         if verbose:
                             print(' doing two photon')
 
-        self.FreeFree = {'wavelength':wavelength, 'intensity':freeFree.squeeze()}
-        self.FreeBound = {'wavelength':wavelength, 'intensity':freeBound.squeeze()}
-        self.LineSpectrum = {'wavelength':wavelength, 'intensity':lineSpectrum.squeeze()}
-        self.TwoPhoton = {'wavelength':wavelength, 'intensity':twoPhoton.squeeze()}
-        cont = freeFree.squeeze() + freeBound.squeeze() + twoPhoton.squeeze()
-        self.Continuum = {'wavelength':wavelength, 'intensity':cont}
+        if doContinuum:
+            self.FreeFree = {'wavelength':wavelength, 'intensity':freeFree.squeeze()}
+            self.FreeBound = {'wavelength':wavelength, 'intensity':freeBound.squeeze()}
+            cont = freeFree.squeeze() + freeBound.squeeze()
+            if doLines:
+                cont += twoPhoton.squeeze()
+            self.Continuum = {'wavelength':wavelength, 'intensity':cont}
+        if doLines:
+            self.LineSpectrum = {'wavelength':wavelength, 'intensity':lineSpectrum.squeeze()}
+        if doLines and doContinuum:
+            self.TwoPhoton = {'wavelength':wavelength, 'intensity':twoPhoton.squeeze()}
         #
         #
-        total = freeFree + freeBound + lineSpectrum + twoPhoton
+        if doContinuum:
+            total += freeFree + freeBound
+            if doLines:
+                total += twoPhoton
+        if doLines:
+                total += lineSpectrum
         self.Total = total
 
         t2 = datetime.now()

@@ -6,9 +6,23 @@ Changelog
 Changes from 0.16.1 to 0.17.0
 =============================
 
+for the free-free continuum, the relativistic gaunt factors of
 
+van Hoof, P.A.M., Williams, R.J.R., Volk, K., Chatzikos, M., Ferland, G.J., Lykins, M., Porter, R.L. Wang, Y.,
+2014, MNRAS, 444, 420 doi = 10.1093/mnras/stu1438
 
-PyQt5 -> PyQt6
+the have been applied to the core/Continuum/freeFree method.  Otherwise, it is unchanged.
+here, the free-free emission is calculated for individual ions with the ionization fraction applied, as selected
+
+in addition, a new class, core.FreeFree has been added and also uses the new relativistic gaunt factors.
+here, the free-free emission is calculated for individual elements.
+
+for the spectrum classes, core.Spectrum, core.Mspectrum and core.IpyMspectrum, the new core.FreeFree is used
+to calculate the free-free emission for individual elements.  the free-bound uses the core.Continuum.freeBound
+as in previous ChiantiPy versions.
+
+The Gui widgets now use PyQt6, an update from PyQt5.  PyQt6 is available from PyPi and elsewhere.
+
 
 Changes from 0.16.0 to 0.16.1
 =============================

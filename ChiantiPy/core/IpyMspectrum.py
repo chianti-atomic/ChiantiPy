@@ -94,6 +94,7 @@ class ipymspectrum(ionTrails, specTrails):
 
         self.argCheck(temperature=temperature, eDensity=eDensity, pDensity = None,  em=em)
             #
+        nTempDens = self.NTempDens
         #
         self.Labels = util.units(chdata.Defaults)
 
@@ -124,14 +125,18 @@ class ipymspectrum(ionTrails, specTrails):
         nWvl = wavelength.size
         self.Wavelength = wavelength
         self.WvlRange = [wavelength[0],  wavelength[-1]]
-        nTemp = self.Ntemp
+#        nTemp = self.Ntemp
         #
         #
 
-        freeFree = np.zeros((nTemp, nWvl), np.float64).squeeze()
-        freeBound = np.zeros((nTemp, nWvl), np.float64).squeeze()
-        twoPhoton = np.zeros((self.NTempDens, nWvl), np.float64).squeeze()
-        lineSpectrum = np.zeros((self.NTempDens, nWvl), np.float64).squeeze()
+        if doContinuum:
+            freeFree = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+            freeBound = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        if doLines:
+            lineSpectrum = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+            if doContinuum:
+                twoPhoton = np.zeros((nTempDens, nWvl), np.float64).squeeze()
+        total = np.zeros((nTempDens, nWvl), np.float64).squeeze()
         #
         #
 
@@ -249,17 +254,34 @@ class ipymspectrum(ionTrails, specTrails):
                         print(thisIon.Intensity['errorMessage'])
         #
         #
-        self.IonsCalculated = ionsCalculated
+#        self.IonsCalculated = ionsCalculated
         #
+        if doContinuum:
+            self.FreeFree = {'wavelength':wavelength, 'intensity':freeFree.squeeze()}
+            self.FreeBound = {'wavelength':wavelength, 'intensity':freeBound.squeeze()}
+            cont = freeFree.squeeze() + freeBound.squeeze()
+            if doLines:
+                cont += twoPhoton.squeeze()
+            self.Continuum = {'wavelength':wavelength, 'intensity':cont}
+        if doLines:
+            self.LineSpectrum = {'wavelength':wavelength, 'intensity':lineSpectrum.squeeze()}
+            if doContinuum:
+                self.TwoPhoton = {'wavelength':wavelength, 'intensity':twoPhoton.squeeze()}
         #
-        self.FreeFree = {'wavelength':wavelength, 'intensity':freeFree.squeeze()}
-        self.FreeBound = {'wavelength':wavelength, 'intensity':freeBound.squeeze()}
-        self.LineSpectrum = {'wavelength':wavelength, 'intensity':lineSpectrum.squeeze()}
-        self.TwoPhoton = {'wavelength':wavelength, 'intensity':twoPhoton.squeeze()}
-        cont = freeFree.squeeze() + freeBound.squeeze() + twoPhoton.squeeze()
-        self.Continuum = {'wavelength':wavelength, 'intensity':cont}
+#        self.FreeFree = {'wavelength':wavelength, 'intensity':freeFree.squeeze()}
+#        self.FreeBound = {'wavelength':wavelength, 'intensity':freeBound.squeeze()}
+#        self.LineSpectrum = {'wavelength':wavelength, 'intensity':lineSpectrum.squeeze()}
+#        self.TwoPhoton = {'wavelength':wavelength, 'intensity':twoPhoton.squeeze()}
+#        cont = freeFree.squeeze() + freeBound.squeeze() + twoPhoton.squeeze()
+#        self.Continuum = {'wavelength':wavelength, 'intensity':cont}
         #
-        total = freeFree + freeBound + lineSpectrum + twoPhoton
+        if doContinuum:
+            total += freeFree + freeBound
+            if doLines:
+                total += twoPhoton
+        if doLines:
+                total += lineSpectrum
+        self.Total = total
         #
         t2 = datetime.now()
         dt=t2-t1

@@ -9,16 +9,16 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QVBoxLayout,
     QAbstractItemView,
-    QWidget
+    QtWidgets
 )
-from PyQt6.QtGui import QFont
+#from PyQt6.QtGui import QFont
 
 #import ChiantiPy
 #from ChiantiPy.Gui.gui_qt6.ui import *
 ''' qt6 selection dialogs
 '''
 
-class chpicker(QWidget):
+class chpicker(QtWidgets):
     ''' dialog to select a single file name under the directory
     code largely taken from pythonspot.com
     '''
@@ -73,8 +73,8 @@ class selectorDialog(QDialog):
         self.list_widget = QListWidget()
         self.list_widget.setSelectionMode(
             QAbstractItemView.SelectionMode.ExtendedSelection)
-        font = QFont("DejaVu Sans Mono", 14)
-        self.list_widget.setFont(font)
+#        font = QFont("DejaVu Sans Mono", 14)
+#        self.list_widget.setFont(font)
         self.list_widget.addItems(items)
 
         # Optional: Update text box when a list item is clicked

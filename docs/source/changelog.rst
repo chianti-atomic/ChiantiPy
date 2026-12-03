@@ -6,6 +6,8 @@ Changelog
 Changes from 0.16.1 to 0.17.0
 =============================
 
+this release requires version 11.1 of the CHIANTI database or later
+
 for the free-free continuum, the relativistic gaunt factors of
 
 van Hoof, P.A.M., Williams, R.J.R., Volk, K., Chatzikos, M., Ferland, G.J., Lykins, M., Porter, R.L. Wang, Y.,
@@ -22,6 +24,8 @@ to calculate the free-free emission for individual elements.  the free-bound use
 as in previous ChiantiPy versions.
 
 The Gui widgets now use PyQt6, an update from PyQt5.  PyQt6 is available from PyPi and elsewhere.
+
+the quick_start.ipynb notebook in the directory jupyer_notebooks has been updated
 
 
 Changes from 0.16.0 to 0.16.1

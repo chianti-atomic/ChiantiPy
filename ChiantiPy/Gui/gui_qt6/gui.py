@@ -2,6 +2,7 @@
 PyQt6 widget selection dialogs
 '''
 import os
+#from PyQt6 import QtWidgets
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -9,7 +10,7 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QVBoxLayout,
     QAbstractItemView,
-    QtWidgets
+    QWidget
 )
 #from PyQt6.QtGui import QFont
 
@@ -18,7 +19,7 @@ from PyQt6.QtWidgets import (
 ''' qt6 selection dialogs
 '''
 
-class chpicker(QtWidgets):
+class chpicker(QWidget):
     ''' dialog to select a single file name under the directory
     code largely taken from pythonspot.com
     '''

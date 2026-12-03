@@ -516,14 +516,16 @@ class specTrails(object):
 #                plt.plot(self.Spectrum['wavelength'], spectrum)
                 ax.plot(self.Spectrum['wavelength'], spectrum)
                 if plotAll:
-                    ax.plot(self.Spectrum['wavelength'], freeFree)
-                    ax.plot(self.Spectrum['wavelength'], freeBound)
-                    ax.plot(self.Spectrum['wavelength'], continuum)
+                    if doContinuum:
+                        ax.plot(self.Spectrum['wavelength'], freeFree)
+                        ax.plot(self.Spectrum['wavelength'], freeBound)
+                        ax.plot(self.Spectrum['wavelength'], continuum)
             elif 'wvl' in sorted(self.Spectrum.keys()):
                 ax.plot(self.Spectrum['wvl'], self.Spectrum['integrated'])
                 if plotAll:
-                    ax.plot(self.Spectrum['wvl'], freeFree)
-                    ax.plot(self.Spectrum['wvl'], freeBound)
+                    if doContinuum:
+                        ax.plot(self.Spectrum['wvl'], freeFree)
+                        ax.plot(self.Spectrum['wvl'], freeBound)
             title = title1 + ' integrated spectrum'
         else:
             nTempDens = self.NTempDens
@@ -533,9 +535,11 @@ class specTrails(object):
                 if 'wavelength' in sorted(self.Spectrum.keys()):
                     ax.plot(self.Spectrum['wavelength'], spectrum)
                     if plotAll:
-                        ax.plot(self.Spectrum['wavelength'], freeFree)
-                        ax.plot(self.Spectrum['wavelength'], freeBound)
-                    ax.plot(self.Spectrum['wavelength'], continuum)
+                        if doContinuum:
+                            ax.plot(self.Spectrum['wavelength'], freeFree)
+                            ax.plot(self.Spectrum['wavelength'], freeBound)
+                    if doContinuum:
+                        ax.plot(self.Spectrum['wavelength'], continuum)
                 elif 'wvl' in sorted(self.Spectrum.keys()):
                     ax.plot(self.Spectrum['wvl'], spectrum)
                     if plotAll:
@@ -549,14 +553,16 @@ class specTrails(object):
                 if 'wavelength' in sorted(self.Spectrum.keys()):
                     ax.plot(self.Spectrum['wavelength'], spectrum)
                     if plotAll:
-                        ax.plot(self.Spectrum['wavelength'], freeFree)
-                        ax.plot(self.Spectrum['wavelength'], freeBound)
-                        ax.plot(self.Spectrum['wavelength'], continuum)
+                        if doContinuum:
+                            ax.plot(self.Spectrum['wavelength'], freeFree)
+                            ax.plot(self.Spectrum['wavelength'], freeBound)
+                            ax.plot(self.Spectrum['wavelength'], continuum)
                 elif 'wvl' in sorted(self.Spectrum.keys()):
                     ax.plot(self.Spectrum['wvl'], spectrum)
                     if plotAll:
-                        ax.plot(self.Spectrum['wvl'], freeFree)
-                        ax.plot(self.Spectrum['wvl'], freeBound)
+                        if doContinuum:
+                            ax.plot(self.Spectrum['wvl'], freeFree)
+                            ax.plot(self.Spectrum['wvl'], freeBound)
                 title = title1 + ' Temperature = %10.2e K for index = %3i'%(self.Temperature[index],  index)
 
         if doTitle:

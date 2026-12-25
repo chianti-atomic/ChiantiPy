@@ -50,13 +50,9 @@ def attr_check(name, value):
                 nvalue = out.size
         case builtins.tuple:
             out = np.asarray(value, np.float64)
-            out = value
             nvalue = out.size
         case array.array:
-            if value.size == 1:
-                out = np.asarray([value], np.float64)
-            else:
-                out = np.asarray(value, np.float64)
+            out = np.asarray(value, np.float64)
             nvalue = out.size
         case np.ndarray:
             if value.size == 1:
